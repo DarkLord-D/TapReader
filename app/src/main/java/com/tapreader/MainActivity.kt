@@ -36,7 +36,38 @@ class MainActivity : Activity() {
       if (Reader.playing) Reader.pause() else if (Reader.paused) Reader.resume()
     }, "■ Stop" to { Reader.stop() })
     row("Slower" to { Reader.speed(-0.25f) }, "Faster" to { Reader.speed(0.25f) })
+    row("Voice" to { pickVoice() }, "Engine" to { openEngine() })
     setContentView(root)
+  }
+
+  private fun pickVoice() {
+    val list = Reader.voices()
+    if (list.isEmpty()) {
+      Toast.makeText(this, "No voices found. Tap Engine to install one.", Toast.LENGTH_LONG).show()
+      return
+    }
+    val labels = list.map {
+      "${it.locale.displayName} · ${it.name}" + if (it.isNetworkConnectionRequired) " (online)" else ""
+    }.toTypedArray()
+    val current = list.indexOfFirst { it.name == Reader.currentVoiceName() }
+    AlertDialog.Builder(this)
+      .setTitle("Choose voice (tap to hear it)")
+      .setSingleChoiceItems(labels, current) { _, which ->
+        Reader.setVoice(list[which])
+        Reader.onEnd = null
+        val sample = box.text.toString().trim().take(200)
+        Reader.load(if (sample.isEmpty()) "Hello, this is how this voice sounds." else sample)
+      }
+      .setPositiveButton("Done") { _, _ -> Reader.stop() }
+      .show()
+  }
+
+  private fun openEngine() {
+    try {
+      startActivity(Intent("com.android.settings.TTS_SETTINGS"))
+    } catch (e: Exception) {
+      startActivity(Intent(Settings.ACTION_SETTINGS))
+    }
   }
 
   override fun onResume() {
